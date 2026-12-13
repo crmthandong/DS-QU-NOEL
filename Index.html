@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - Quét CCCD & Quản Lý Danh Sách</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    :root {
+      --primary: #ea580c;
+      --primary-dark: #c2410c;
+      --green: #16a34a;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #ef4444;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), #f97316);
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.3px;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      opacity: 0.92;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 14px auto;
+      padding: 0 12px;
+    }
+
+    /* Tabs Admin */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 12px;
+      border: 2px solid var(--primary);
+      background: #fff;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .badge {
+      background: rgba(0,0,0,0.15);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .tab-btn.active .badge {
+      background: #fff;
+      color: var(--primary);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 14px;
+    }
+
+    /* Mode Switch (Camera / Nhập tay) */
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .mode-btn.active-cam {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+    .mode-btn.active-manual {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+
+    #camera-box {
+      display: none;
+      margin-bottom: 14px;
+      border: 2px dashed #9ca3af;
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafafa;
+    }
+    #reader {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .cam-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Cảnh báo trùng (BÁO ĐỎ) */
+    .alert-duplicate {
+      display: none;
+      background: var(--red-bg);
+      border: 2px solid var(--red-border);
+      color: #991b1b;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      animation: shake 0.35s ease-in-out;
+    }
+    .alert-duplicate.show {
+      display: block;
+    }
+    .alert-duplicate-title {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--red);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .alert-duplicate p {
+      margin: 4px 0;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .btn-jump {
+      margin-top: 8px;
+      background: var(--red);
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    /* Alert thành công */
+    .alert-success {
+      display: none;
+      background: #f0fdf4;
+      border: 1px solid #22c55e;
+      color: #166534;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .alert-success.show { display: block; }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #374151;
+    }
+    label span.req { color: var(--red); }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15);
+    }
+    input.input-error {
+      border: 2px solid var(--red);
+      background: var(--red-bg);
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save {
+      flex: 2;
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-save:hover { background: var(--primary-dark); }
+    .btn-reset {
+      flex: 1;
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 13px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-export { background: var(--green); color: #fff; }
+
+    /* Bộ lọc danh sách */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 680px) {
+      .filter-bar { grid-template-columns: 1fr; }
+    }
+
+    .table-tools {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 700;
+      color: #374151;
+      white-space: nowrap;
+    }
+    tr:hover { background: #fff7ed; }
+    tr.highlight-dup {
+      background: #fee2e2 !important;
+      outline: 2px solid var(--red);
+    }
+    .empty-row {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+    }
+    .status-text {
+      text-align: center;
+      font-size: 13px;
+      color: #4b5563;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>HỆ THỐNG ADMIN QUÉT CCCD</h1>
+  <p>Quét mã QR căn cước tự động điền & Kiểm tra trùng lặp</p>
+</header>
+
+<div class="container">
+  <!-- 2 MỤC ADMIN -->
+  <div class="tabs">
+    <button type="button" class="tab-btn active" id="tab-scan" onclick="switchTab('scan')">
+      1. Quét thông tin
+    </button>
+    <button type="button" class="tab-btn" id="tab-list" onclick="switchTab('list')">
+      2. Danh sách đã quét <span class="badge" id="total-count">0</span>
+    </button>
+  </div>
+
+  <!-- MỤC 1: QUÉT THÔNG TIN -->
+  <div class="panel active" id="panel-scan">
+    <div class="card">
+      <!-- Chọn Camera hoặc Nhập tay -->
+      <div class="mode-switch">
+        <button type="button" class="mode-btn" id="btn-mode-cam" onclick="enableCameraMode()">
+          📷 Quét Camera QR
+        </button>
+        <button type="button" class="mode-btn active-manual" id="btn-mode-manual" onclick="enableManualMode()">
+          ⌨️ Nhập tay
+        </button>
+      </div>
+
+      <!-- Khung Camera -->
+      <div id="camera-box">
+        <div id="reader"></div>
+        <div class="status-text" id="cam-status">Đưa mã QR góc trên bên phải thẻ CCCD vào khung hình</div>
+        <div class="cam-actions">
+          <button type="button" class="btn-sm btn-danger" onclick="enableManualMode()">Tắt Camera</button>
+        </div>
+      </div>
+
+      <!-- CẢNH BÁO ĐỎ KHI TRÙNG -->
+      <div class="alert-duplicate" id="dup-alert">
+        <div class="alert-duplicate-title">⚠️ CẢNH BÁO: THÔNG TIN BỊ TRÙNG LẶP!</div>
+        <p id="dup-message"></p>
+        <button type="button" class="btn-jump" id="btn-view-dup" onclick="jumpToDuplicate()">
+          Xem dòng bị trùng trong danh sách
+        </button>
+      </div>
+
+      <!-- THÔNG BÁO LƯU THÀNH CÔNG -->
+      <div class="alert-success" id="success-alert"></div>
+
+      <!-- FORM THÔNG TIN -->
+      <form id="info-form" onsubmit="saveRecord(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="cccd">Số CCCD <span class="req">*</span></label>
+            <input type="text" id="cccd" placeholder="Nhập hoặc quét 12 số CCCD" required oninput="checkDuplicateLive()" />
+          </div>
+
+          <div class="form-group">
+            <label for="dob">Ngày sinh <span class="req">*</span></label>
+            <input type="text" id="dob" placeholder="dd/mm/yyyy" required />
+          </div>
+
+          <div class="form-group full">
+            <label for="fullname">Họ và tên <span class="req">*</span></label>
+            <input type="text" id="fullname" placeholder="Họ và tên đầy đủ" required />
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Số điện thoại (SĐT)</label>
+            <input type="tel" id="phone" placeholder="Ví dụ: 0912345678" />
+          </div>
+
+          <div class="form-group">
+            <label for="className">Lớp</label>
+            <input type="text" id="className" placeholder="Ví dụ: 6A1, Tiếng Anh K12..." />
+          </div>
+
+          <div class="form-group full">
+            <label for="teacher">Giáo viên dạy</label>
+            <input type="text" id="teacher" placeholder="Tên giáo viên phụ trách" />
+          </div>
+
+          <div class="form-group full">
+            <label for="note">Ghi chú</label>
+            <textarea id="note" rows="2" placeholder="Nhập ghi chú thêm (nếu có)..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-save">💾 Lưu vào danh sách</button>
+          <button type="button" class="btn btn-reset" onclick="resetForm()">Làm mới</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MỤC 2: DANH SÁCH ĐÃ QUÉT -->
+  <div class="panel" id="panel-list">
+    <div class="card">
+      <!-- Bộ lọc theo Tên, Lớp, Giáo viên dạy -->
+      <div class="filter-bar">
+        <div>
+          <label for="filter-name">Lọc theo Họ và tên (hoặc số CCCD)</label>
+          <input type="text" id="filter-name" placeholder="Gõ tên cần tìm..." oninput="renderTable()" />
+        </div>
+        <div>
+          <label for="filter-class">Lọc theo Lớp</label>
+          <select id="filter-class" onchange="renderTable()">
+            <option value="">-- Tất cả các lớp --</option>
+          </select>
+        </div>
+        <div>
+          <label for="filter-teacher">Lọc theo Giáo viên dạy</label>
+          <select id="filter-teacher" onchange="renderTable()">
+            <option value="">-- Tất cả giáo viên --</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-tools">
+        <span id="filter-summary">Hiển thị 0 / 0 bản ghi</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-sm btn-export" onclick="exportCSV()">📥 Xuất Excel (CSV)</button>
+          <button type="button" class="btn-sm btn-danger" onclick="clearAllRecords()">🗑️ Xóa tất cả</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th>Họ và tên</th>
+              <th>Số CCCD</th>
+              <th>Ngày sinh</th>
+              <th>SĐT</th>
+              <th>Lớp</th>
+              <th>Giáo viên</th>
+              <th>Ghi chú</th>
+              <th>Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="9" class="empty-row">Chưa có dữ liệu nào được lưu.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "admin_cccd_records_v1";
+  let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  let html5QrCode = null;
+  let isScanning = false;
+  let lastDuplicateStt = null;
+
+  // Khởi tạo giao diện ban đầu
+  updateBadge();
+  updateFilterDropdowns();
+  renderTable();
+
+  // Chuyển giữa 2 mục Admin
+  function switchTab(tab) {
+    document.getElementById("tab-scan").classList.toggle("active", tab === "scan");
+    document.getElementById("tab-list").classList.toggle("active", tab === "list");
+    document.getElementById("panel-scan").classList.toggle("active", tab === "scan");
+    document.getElementById("panel-list").classList.toggle("active", tab === "list");
+
+    if (tab === "list") {
+      stopCamera();
+      updateFilterDropdowns();
+      renderTable();
+    }
+  }
+
+  // Bật chế độ Camera
+  async function enableCameraMode() {
+    document.getElementById("btn-mode-cam").classList.add("active-cam");
+    document.getElementById("btn-mode-manual").classList.remove("active-manual");
+    document.getElementById("camera-box").style.display = "block";
+    hideAlerts();
+
+    if (isScanning) return;
+    const statusEl = document.getElementById("cam-status");
+    statusEl.textContent = "Đang khởi động camera sau...";
+
+    try {
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader");
+      }
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 240, height: 240 } },
+        async (decodedText) => {
+          handleQrSuccess(decodedText);
+        },
+        () => {}
+      );
+      isScanning = true;
+      statusEl.textContent = "Camera đã sẵn sàng. Đưa mã QR CCCD vào khung!";
+    } catch (err) {
+      statusEl.textContent = "Không mở được camera (hãy đảm bảo chạy bằng HTTPS và cấp quyền camera): " + err;
+    }
+  }
+
+  // Bật chế độ Nhập tay (tắt camera)
+  async function enableManualMode() {
+    document.getElementById("btn-mode-manual").classList.add("active-manual");
+    document.getElementById("btn-mode-cam").classList.remove("active-cam");
+    document.getElementById("camera-box").style.display = "none";
+    await stopCamera();
+  }
+
+  async function stopCamera() {
+    if (html5QrCode && isScanning) {
+      try {
+        await html5QrCode.stop();
+        html5QrCode.clear();
+      } catch (e) {
+        console.error(e);
+      }
+      isScanning = false;
+    }
+  }
+
+  // Định dạng ngày ddMMyyyy -> dd/mm/yyyy
+  function formatDob(raw) {
+    const clean = (raw || "").trim();
+    if (/^\d{8}$/.test(clean)) {
+      return `${clean.slice(0, 2)}/${clean.slice(2, 4)}/${clean.slice(4, 8)}`;
+    }
+    return clean;
+  }
+
+  // Giải mã chuỗi QR CCCD: CCCD|CMND_cu|HoTen|NgaySinh|GioiTinh|DiaChi|NgayCap
+  function parseCccdQr(text) {
+    const parts = text.split("|");
+    return {
+      cccd: (parts[0] || "").trim(),
+      fullname: (parts[2] || "").trim(),
+      dob: formatDob(parts[3] || "")
+    };
+  }
+
+  // Xử lý ngay khi quét được QR
+  async function handleQrSuccess(decodedText) {
+    const parsed = parseCccdQr(decodedText);
+    if (!parsed.cccd) {
+      document.getElementById("cam-status").textContent = "Mã QR không đúng định dạng CCCD: " + decodedText;
+      return;
+    }
+
+    // Dừng camera sau khi quét trúng để người dùng nhập tiếp SĐT, Lớp, Giáo viên, Ghi chú
+    await enableManualMode();
+
+    document.getElementById("cccd").value = parsed.cccd;
+    document.getElementById("fullname").value = parsed.fullname;
+    document.getElementById("dob").value = parsed.dob;
+
+    // Kiểm tra trùng ngay lập tức sau khi quét
+    const dupInfo = findDuplicateByCccd(parsed.cccd);
+    if (dupInfo) {
+      showDuplicateAlert(dupInfo);
+    } else {
+      hideAlerts();
+      showSuccessAlert("✅ Đã quét xong CCCD! Mời nhập thêm SĐT, Lớp, Giáo viên dạy, Ghi chú rồi bấm Lưu.");
+      document.getElementById("phone").focus();
+    }
+  }
+
+  // Tìm bản ghi trùng theo số CCCD (trả về object gồm stt và record)
+  function findDuplicateByCccd(cccdValue) {
+    const cleanCccd = (cccdValue || "").trim();
+    if (!cleanCccd) return null;
+    const index = records.findIndex(item => item.cccd.trim() === cleanCccd);
+    if (index !== -1) {
+      return {
+        stt: index + 1,
+        record: records[index]
+      };
+    }
+    return null;
+  }
+
+  // Kiểm tra trùng khi gõ tay vào ô Số CCCD
+  function checkDuplicateLive() {
+    const cccdVal = document.getElementById("cccd").value;
+    const dupInfo = findDuplicateByCccd(cccdVal);
+    if (dupInfo) {
+      showDuplicateAlert(dupInfo);
+    } else {
+      document.getElementById("dup-alert").classList.remove("show");
+      document.getElementById("cccd").classList.remove("input-error");
+      lastDuplicateStt = null;
+    }
+  }
+
+  // Hiển thị cảnh báo đỏ khi trùng
+  function showDuplicateAlert(dupInfo) {
+    lastDuplicateStt = dupInfo.stt;
+    const alertBox = document.getElementById("dup-alert");
+    const msgEl = document.getElementById("dup-message");
+    const cccdInput = document.getElementById("cccd");
+
+    cccdInput.classList.add("input-error");
+    msgEl.innerHTML = `Số CCCD <strong>${escapeHtml(dupInfo.record.cccd)}</strong> (${escapeHtml(dupInfo.record.fullname)}) <strong>đã bị trùng ở số thứ tự (STT) số ${dupInfo.stt}</strong> trong Danh sách đã quét!`;
+    alertBox.classList.add("show");
+    document.getElementById("success-alert").classList.remove("show");
+
+    if (navigator.vibrate) {
+      navigator.vibrate([200, 100, 200]);
+    }
+  }
+
+  function showSuccessAlert(msg) {
+    const el = document.getElementById("success-alert");
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+
+  function hideAlerts() {
+    document.getElementById("dup-alert").classList.remove("show");
+    document.getElementById("success-alert").classList.remove("show");
+    document.getElementById("cccd").classList.remove("input-error");
+    lastDuplicateStt = null;
+  }
+
+  // Nhảy sang tab Danh sách và tô đỏ dòng bị trùng
+  function jumpToDuplicate() {
+    if (!lastDuplicateStt) return;
+    const targetStt = lastDuplicateStt;
+    switchTab("list");
+
+    // Xóa bộ lọc để đảm bảo nhìn thấy dòng trùng
+    document.getElementById("filter-name").value = "";
+    document.getElementById("filter-class").value = "";
+    document.getElementById("filter-teacher").value = "";
+    renderTable(targetStt);
+
+    const row = document.getElementById("row-stt-" + targetStt);
+    if (row) {
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  // Lưu thông tin vào danh sách
+  function saveRecord(e) {
+    e.preventDefault();
+    const cccd = document.getElementById("cccd").value.trim();
+    const dob = document.getElementById("dob").value.trim();
+    const fullname = document.getElementById("fullname").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const className = document.getElementById("className").value.trim();
+    const teacher = document.getElementById("teacher").value.trim();
+    const note = document.getElementById("note").value.trim();
+
+    // Chặn lưu nếu trùng số CCCD và báo đỏ vị trí STT trùng
+    const dupInfo = findDuplicateByCccd(cccd);
+    if (dupInfo) {
+      showDuplicateAlert(dupInfo);
+      return;
+    }
+
+    records.push({
+      cccd,
+      dob,
+      fullname,
+      phone,
+      className,
+      teacher,
+      note,
+      createdAt: new Date().toLocaleString("vi-VN")
+    });
+
+    persistData();
+    resetForm();
+    showSuccessAlert(`✅ Đã lưu thành công "${fullname}" vào danh sách (STT số ${records.length}).`);
+  }
+
+  function resetForm() {
+    document.getElementById("info-form").reset();
+    hideAlerts();
+  }
+
+  function persistData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    updateBadge();
+    updateFilterDropdowns();
+    renderTable();
+  }
+
+  function updateBadge() {
+    document.getElementById("total-count").textContent = records.length;
+  }
+
+  // Cập nhật danh sách Lớp & Giáo viên vào dropdown lọc
+  function updateFilterDropdowns() {
+    const classSelect = document.getElementById("filter-class");
+    const teacherSelect = document.getElementById("filter-teacher");
+    const currentClass = classSelect.value;
+    const currentTeacher = teacherSelect.value;
+
+    const classes = [...new Set(records.map(r => r.className).filter(Boolean))].sort();
+    const teachers = [...new Set(records.map(r => r.teacher).filter(Boolean))].sort();
+
+    classSelect.innerHTML = `<option value="">-- Tất cả các lớp --</option>` +
+      classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+
+    teacherSelect.innerHTML = `<option value="">-- Tất cả giáo viên --</option>` +
+      teachers.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+
+    classSelect.value = classes.includes(currentClass) ? currentClass : "";
+    teacherSelect.value = teachers.includes(currentTeacher) ? currentTeacher : "";
+  }
+
+  // Hiển thị bảng Danh sách đã quét (giữ nguyên STT gốc của danh sách)
+  function renderTable(highlightStt = null) {
+    const tbody = document.getElementById("table-body");
+    const nameQuery = document.getElementById("filter-name").value.trim().toLowerCase();
+    const classFilter = document.getElementById("filter-class").value;
+    const teacherFilter = document.getElementById("filter-teacher").value;
+
+    const mapped = records.map((item, idx) => ({
+      ...item,
+      stt: idx + 1,
+      realIndex: idx
+    }));
+
+    const filtered = mapped.filter(item => {
+      const matchName = !nameQuery ||
+        item.fullname.toLowerCase().includes(nameQuery) ||
+        item.cccd.toLowerCase().includes(nameQuery);
+      const matchClass = !classFilter || item.className === classFilter;
+      const matchTeacher = !teacherFilter || item.teacher === teacherFilter;
+      return matchName && matchClass && matchTeacher;
+    });
+
+    document.getElementById("filter-summary").textContent =
+      `Hiển thị ${filtered.length} / ${records.length} bản ghi`;
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" class="empty-row">Không có dữ liệu phù hợp.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(item => `
+      <tr id="row-stt-${item.stt}" class="${highlightStt === item.stt ? "highlight-dup" : ""}">
+        <td><strong>${item.stt}</strong></td>
+        <td><strong>${escapeHtml(item.fullname)}</strong></td>
+        <td>${escapeHtml(item.cccd)}</td>
+        <td>${escapeHtml(item.dob)}</td>
+        <td>${escapeHtml(item.phone)}</td>
+        <td>${escapeHtml(item.className)}</td>
+        <td>${escapeHtml(item.teacher)}</td>
+        <td>${escapeHtml(item.note)}</td>
+        <td>
+          <button type="button" class="btn-sm btn-danger" onclick="deleteRecord(${item.realIndex})">Xóa</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function deleteRecord(index) {
+    const item = records[index];
+    if (!item) return;
+    if (confirm(`Xóa "${item.fullname}" (CCCD: ${item.cccd}) khỏi danh sách?`)) {
+      records.splice(index, 1);
+      persistData();
+    }
+  }
+
+  function clearAllRecords() {
+    if (records.length === 0) return;
+    if (confirm("Bạn có chắc muốn xóa toàn bộ danh sách đã quét không?")) {
+      records = [];
+      persistData();
+    }
+  }
+
+  // Xuất file CSV mở trực tiếp bằng Excel (có BOM UTF-8 để không lỗi font tiếng Việt)
+  function exportCSV() {
+    if (records.length === 0) {
+      alert("Danh sách đang trống!");
+      return;
+    }
+    const headers = ["STT", "Họ và tên", "Số CCCD", "Ngày sinh", "SĐT", "Lớp", "Giáo viên", "Ghi chú"];
+    const rows = records.map((r, i) => [
+      i + 1,
+      r.fullname,
+      `'${r.cccd}`, // thêm dấu nháy đơn để Excel không biến 12 số CCCD thành dạng 1.23E+11
+      r.dob,
+      `'${r.phone}`,
+      r.className,
+      r.teacher,
+      r.note
+    ]);
+
+    const csvContent = "\uFEFF" + [headers, ...rows]
+      .map(row => row.map(cell => `"${String(cell || "").replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Danh_sach_CCCD_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+</script>
+
+</body>
+</html>
